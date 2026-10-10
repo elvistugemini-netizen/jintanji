@@ -1,0 +1,76 @@
+:root {
+  font-family: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
+  color: #17213b;
+  background: #0b1030;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  /* 品牌色票（依設計稿：深海藍夜空＋金黃色點綴） */
+  --navy: #17264d;
+  --navy-deep: #101a39;
+  --gold: #ffc342;
+  --gold-deep: #f6a91b;
+  --cream: #fffaf0;
+  --muted: #8ea0cf;
+  --line: rgba(255, 255, 255, 0.12);
+
+  /* 設計稿對齊主題 */
+  --night: #0b1030;
+  --night-soft: #131d52;
+  --panel: rgba(18, 29, 78, 0.74);
+  --panel-line: rgba(122, 162, 255, 0.24);
+  --neon: #35e0ff;
+  --sky: #4f9dff;
+  --leaf: #55c93f;
+  --amber: #f2a516;
+  --ink: #eaf0ff;
+  --ink-muted: #9fb0e0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(246, 169, 27, 0.55);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: var(--navy-deep);
+  background: #ffe2a0;
+}
+
+#root {
+  min-height: 100vh;
+}
