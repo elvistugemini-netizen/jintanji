@@ -1,0 +1,24 @@
+/* 共用：手機簡訊驗證碼登入表單（官網會員彈窗與前台登入卡皆為淺色底，樣式自帶不依賴 theme.css） */
+.ktj-sms { display: flex; flex-direction: column; gap: 13px; }
+.ktj-sms-field { display: flex; flex-direction: column; gap: 6px; }
+.ktj-sms-field label { color: #4b5570; font-size: 11px; font-weight: 800; }
+.ktj-sms-field input {
+  width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #e6e2d8; border-radius: 9px;
+  background: #fff; color: #17213b; font-size: 12px; font-weight: 500; outline: none;
+}
+.ktj-sms-field input:focus { border-color: #d9b45c; box-shadow: 0 0 0 3px rgba(255, 195, 66, .22); }
+.ktj-sms-field input[readonly] { background: #f7f5ef; color: #7d879c; }
+.ktj-sms-field small { color: #8e93a1; font-size: 10px; line-height: 1.65; }
+.ktj-sms-devcode { display: block; margin-top: 4px; color: #a96f06; font-weight: 800; }
+.ktj-sms-submit {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 42px;
+  border: 0; border-radius: 999px; background: linear-gradient(135deg, #ffd778, #ffbd31); color: #35240a;
+  font-size: 13px; font-weight: 900; cursor: pointer; transition: transform .16s, box-shadow .16s;
+}
+.ktj-sms-submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(240, 169, 45, .28); }
+.ktj-sms-submit:disabled { opacity: .55; cursor: not-allowed; }
+.ktj-sms-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ktj-sms-link { padding: 0; border: 0; background: transparent; color: #8a6517; font-size: 11px; font-weight: 800; cursor: pointer; }
+.ktj-sms-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 2px; }
+.ktj-sms-link:disabled { color: #b3b7c2; cursor: not-allowed; }
+.ktj-sms-back { align-self: center; color: #8d92a1; font-size: 10px; }

@@ -62,6 +62,11 @@
 .auth-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 19px; padding: 4px; border-radius: 10px; background: #f2f1ed; }
 .auth-switch button { min-height: 37px; border: 0; border-radius: 8px; background: transparent; color: #80869a; font-size: 12px; font-weight: 800; cursor: pointer; }
 .auth-switch button.active { background: white; color: #26345c; box-shadow: 0 2px 7px rgba(20, 28, 51, .08); }
+.auth-switch-three { grid-template-columns: repeat(3, 1fr); }
+.auth-line-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border-radius: 999px; background: linear-gradient(180deg, #2ed07a, #06c755); color: #fff; font-size: 13px; font-weight: 900; transition: transform .18s, box-shadow .18s; }
+.auth-line-button:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(6, 199, 85, .28); }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 12px; color: #9aa0ad; font-size: 10px; }
+.auth-divider::before, .auth-divider::after { flex: 1; height: 1px; background: #eceae5; content: ''; }
 .form-stack { display: flex; flex-direction: column; gap: 13px; }
 .form-stack label, .admin-inline-form label { display: flex; flex-direction: column; gap: 6px; color: #424b62; font-size: 11px; font-weight: 800; }
 .form-stack input, .admin-inline-form input, .admin-inline-form select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #e5e3dc; border-radius: 8px; background: white; color: #27334f; outline: none; font-size: 12px; font-weight: 500; }
@@ -491,6 +496,7 @@
 .header-cta:hover { transform: translateY(-1px); }
 .header-cta-login { background: linear-gradient(180deg, #6fd45a, #3fae2c); box-shadow: 0 6px 16px rgba(63, 174, 44, .3); }
 .header-cta-play { background: linear-gradient(180deg, #ffc94d, #f09a08); box-shadow: 0 6px 16px rgba(240, 154, 8, .32); }
+.header-cta-line { display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(180deg, #2ed07a, #06c755); box-shadow: 0 6px 16px rgba(6, 199, 85, .3); }
 .points-pill { border-color: rgba(255, 214, 130, .38); background: rgba(255, 214, 130, .12); color: #ffe1a0; }
 .points-pill svg:first-child { color: var(--gold); }
 .icon-button { border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07); color: #dbe3ff; }
@@ -781,5 +787,36 @@
   .vip-table thead th img { width: 44px; height: 44px; }
   .vip-table tbody th { width: 118px; font-size: 10px; }
   .vip-table th, .vip-table td { padding: 8px 6px; font-size: 10px; }
+}
+
+/* ---- 法務頁：/privacy、/terms（供 LINE Login Channel 填寫的公開網址）---- */
+.legal-page { max-width: 900px; padding: 40px 0 64px; }
+.legal-page-head { padding: 30px 32px; border: 1px solid #efe9dc; border-radius: 18px; background: linear-gradient(150deg, #fff, #fff8ea); }
+.legal-page-eyebrow { margin: 0 0 8px; color: #b98a1c; font-size: 10px; font-weight: 900; letter-spacing: .2em; }
+.legal-page-head h1 { margin: 0 0 10px; color: #17264d; font-size: clamp(24px, 4vw, 32px); letter-spacing: .02em; }
+.legal-page-meta { margin: 0 0 14px; color: #8b8f9c; font-size: 11px; }
+.legal-page-lead { margin: 0; color: #4b5570; font-size: 13px; line-height: 1.95; }
+.legal-page-tabs { display: flex; gap: 10px; margin: 20px 0 0; }
+.legal-page-tabs button { min-height: 36px; padding: 0 16px; border: 1px solid #e6e2d8; border-radius: 999px; background: #fff; color: #5a6478; font-size: 12px; font-weight: 800; cursor: pointer; }
+.legal-page-tabs button:hover { border-color: #e8d3a2; color: #a96f06; }
+.legal-page-tabs button.active { border-color: #f0c96a; background: #fff6e0; color: #8a5c07; }
+.legal-page-body { margin: 22px 0 0; padding: 30px 32px; border: 1px solid #efe9dc; border-radius: 18px; background: #fff; }
+.legal-page-section + .legal-page-section { margin-top: 26px; padding-top: 24px; border-top: 1px dashed #ece5d6; }
+.legal-page-section h2 { margin: 0 0 10px; color: #1d2b52; font-size: 15px; font-weight: 900; }
+.legal-page-section p { margin: 0 0 8px; color: #4b5570; font-size: 12.5px; line-height: 1.95; }
+.legal-page-section p:last-child { margin-bottom: 0; }
+.legal-page-section ul { display: flex; flex-direction: column; gap: 7px; margin: 10px 0 0; padding-left: 18px; color: #4b5570; font-size: 12.5px; line-height: 1.9; }
+.legal-page-section li::marker { color: #df9b12; }
+.legal-page-foot { margin: 22px 0 0; padding: 22px 26px; border: 1px solid #efe9dc; border-radius: 18px; background: #f7f4ec; }
+.legal-page-foot p { margin: 0 0 14px; color: #6b7280; font-size: 11.5px; line-height: 1.85; }
+.legal-page-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 640px) {
+  .legal-page { padding: 24px 0 44px; }
+  .legal-page-head { padding: 22px 18px; }
+  .legal-page-body { padding: 22px 18px; }
+  .legal-page-tabs button { flex: 1; padding: 0 10px; }
+  .legal-page-foot { padding: 18px; }
+  .legal-page-actions .button { flex: 1; }
 }
 

@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   Search,
   ShieldCheck,
   Sparkles,
@@ -46,6 +47,15 @@ import {
   vipNotice,
   vipRows,
 } from './content/site.js'
+// 法務頁（/privacy、/terms）內容與前台遊戲平台共用，避免兩站條文不同步。
+import { legalPages, legalPageMap, legalPageSlugByName, legalPageSlugFromUrl } from '@shared/legal'
+// 手機簡訊驗證碼登入表單（與前台共用）。
+import SmsLoginForm from '@shared/SmsLoginForm'
+
+// 官網負責品牌介紹與導流：會員功能在「前台遊戲平台」，營運管理在「後台管理系統」。
+const playerBase = import.meta.env.VITE_PLAYER_URL || 'http://localhost:5174'
+const adminBase = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5175'
+const goTo = (url) => { window.location.href = url }
 
 const categoryInfo = [
   { name: '全部', image: '' },
@@ -83,6 +93,19 @@ const footerLinks = [
   { id: 'design', label: '設計稿' },
 ]
 const packs = [1000, 3000, 5000]
+
+// LINE OAuth 回呼以 /?line=... 導回，這裡統一轉成使用者看得懂的提示。
+const lineLoginMessages = {
+  unavailable: 'LINE 登入尚未啟用，請改用電子郵件登入。',
+  state: '登入驗證逾時，請重新點選 LINE 登入。',
+  cancelled: '已取消 LINE 登入。',
+  token: 'LINE 登入失敗，請再試一次。',
+  profile: '無法取得 LINE 個人資料，請再試一次。',
+  inactive: '此帳號已停用，請聯繫客服。',
+  error: 'LINE 登入失敗，請稍後再試。',
+}
+// Channel secret 只在伺服器端，前端一律導向後端發起授權。
+const lineLoginHref = '/api/auth/line'
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -216,9 +239,15 @@ function HelperTabs({ active, onNavigate, onOpenFeature, onSelect }) {
   )
 }
 
-const pageIds = platformNavigation.map((item) => item.id).concat('design')
+const pageIds = platformNavigation
+  .map((item) => item.id)
+  .concat('design', ...legalPages.map((page) => page.slug))
 
 function requestedPage() {
+  // LINE Login Channel 的 Privacy policy URL／Terms of use URL 直接指向 /privacy、/terms，
+  // 重新整理或分享時都要能回到同一頁，因此網址優先於 ?page= 參數。
+  const legalSlug = legalPageSlugFromUrl()
+  if (legalSlug) return legalSlug
   const requested = new URLSearchParams(window.location.search).get('page')
   return requested && pageIds.includes(requested) ? requested : 'lobby'
 }
@@ -235,11 +264,46 @@ function App() {
   const [helpTab, setHelpTab] = useState('interface')
   const [toast, setToast] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  // 後台有設定簡訊商時才顯示「手機登入」頁籤，避免出現收不到簡訊的按鈕。
+  const [smsEnabled, setSmsEnabled] = useState(false)
 
   const notify = useCallback((message) => {
     setToast(message)
     window.setTimeout(() => setToast(''), 3200)
   }, [])
+
+  // 法務頁是可被外部連結的實體網址，需支援上一頁／下一頁與瀏覽器分頁標題。
+  useEffect(() => {
+    const handlePopState = () => setActivePage(requestedPage())
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  useEffect(() => {
+    const legalPage = legalPageMap[activePage]
+    document.title = legalPage ? `${legalPage.title}｜金探吉` : '金探吉遊戲平台'
+  }, [activePage])
+
+  // LINE 登入完成後導回 /?line=ok，提示結果並清掉參數，避免重新整理重複提示。
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const result = params.get('line')
+    if (!result) return
+    params.delete('line')
+    const query = params.toString()
+    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
+    if (result !== 'ok') {
+      notify(lineLoginMessages[result] || 'LINE 登入失敗，請再試一次。')
+      return
+    }
+    api('/api/me')
+      .then(({ user: account }) => {
+        if (!account) return
+        setUser(account)
+        notify(`歡迎${account.displayName}，LINE 登入成功！`)
+      })
+      .catch(() => {})
+  }, [notify])
 
   useEffect(() => {
     let active = true
@@ -252,6 +316,9 @@ function App() {
       .catch((error) => {
         if (active) notify(error.message)
       })
+    api('/api/auth/methods')
+      .then(({ methods }) => { if (active) setSmsEnabled(Boolean(methods?.sms)) })
+      .catch(() => {})
     Promise.all([
       fetchAssetJson('/assets/game-library.json'),
       fetchAssetJson('/assets/design-references.json'),
@@ -279,8 +346,16 @@ function App() {
   }, [notify])
 
   function navigateToPage(nextPage) {
+    const nextLegal = legalPageMap[nextPage]
+    const leavingLegal = Boolean(legalPageMap[requestedPage()])
     setActivePage(nextPage)
     setMobileMenuOpen(false)
+    if (nextLegal) {
+      window.history.pushState({ page: nextPage }, '', nextLegal.path)
+    } else if (leavingLegal) {
+      // 從法務頁返回時把網址還原，避免重新整理後仍停在條款頁。
+      window.history.pushState({ page: nextPage }, '', nextPage === 'lobby' ? '/' : `/?page=${nextPage}`)
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -357,21 +432,23 @@ function App() {
           <div className="header-actions">
             {user ? (
               <>
-                <button className="points-pill" type="button" onClick={() => setModal({ type: 'wallet' })}>
+                <button className="points-pill" type="button" onClick={() => goTo(`${playerBase}/?view=wallet`)}>
                   <Coins size={16} /> {formatPoints(user.points)} <ChevronDown size={14} />
                 </button>
-                <button className="icon-button account-button" type="button" onClick={() => setModal({ type: 'account' })} aria-label="會員資料">
+                <button className="icon-button account-button" type="button" onClick={() => goTo(`${playerBase}/?view=profile`)} aria-label="會員資料">
                   <Users size={18} />
                 </button>
                 {user.role === 'admin' && (
-                  <button className="admin-shortcut" type="button" onClick={() => setView('admin')}>管理後台</button>
+                  <button className="admin-shortcut" type="button" onClick={() => goTo(adminBase)}>管理後台</button>
                 )}
                 <button className="icon-button" type="button" onClick={handleLogout} aria-label="登出"><LogOut size={18} /></button>
               </>
             ) : (
               <>
-                <button className="header-cta header-cta-login" type="button" onClick={() => setModal({ type: 'auth', mode: 'login' })}>登入/儲值</button>
-                <button className="header-cta header-cta-play" type="button" onClick={() => navigateToPage('games')}>網頁立即玩</button>
+                <button className="header-cta header-cta-line" type="button" onClick={() => goTo(lineLoginHref)}>
+                  <MessageCircle size={15} /> LINE 登入
+                </button>
+                <button className="header-cta header-cta-play" type="button" onClick={() => goTo(playerBase)}>網頁立即玩</button>
               </>
             )}
           </div>
@@ -391,7 +468,7 @@ function App() {
                 <a className="hero-pill" href={brand.lineUrl} target="_blank" rel="noreferrer">
                   <img src="/assets/design/component-12.png" alt="點LINE立即玩" />
                 </a>
-                <button className="hero-pill" type="button" onClick={() => navigateToPage('games')}>
+                <button className="hero-pill" type="button" onClick={() => goTo(playerBase)}>
                   <img src="/assets/design/component-13.png" alt="網頁版立即玩" />
                 </button>
               </div>
@@ -452,6 +529,8 @@ function App() {
         </section>
 
           </>
+        ) : legalPageMap[activePage] ? (
+          <LegalPage document={legalPageMap[activePage]} onNavigate={navigateToPage} />
         ) : (
           <PlatformPage
             page={activePage}
@@ -473,8 +552,8 @@ function App() {
             {siteDisclaimer.map((line) => <p key={line}>{line}</p>)}
           </div>
           <div className="footer-cta">
-            <button className="footer-pill footer-pill-blue" type="button" onClick={() => openMemberFeature('wallet')}>點數儲值</button>
-            <button className="footer-pill footer-pill-gold" type="button" onClick={() => navigateToPage('games')}>網頁版立即玩</button>
+            <button className="footer-pill footer-pill-blue" type="button" onClick={() => goTo(`${playerBase}/?view=wallet`)}>點數儲值</button>
+            <button className="footer-pill footer-pill-gold" type="button" onClick={() => goTo(playerBase)}>網頁版立即玩</button>
           </div>
         </div>
         <div className="site-width footer-service">
@@ -506,9 +585,19 @@ function App() {
           <div className="site-width">
             <span>版權所有 © 2025 金探吉 版權所有</span>
             <nav aria-label="法規與條款">
-              {legalDocuments.map((document) => (
-                <button type="button" key={document.name} onClick={() => setModal({ type: 'legal', doc: document.name })}>{document.name}</button>
-              ))}
+              {legalDocuments.map((document) => {
+                // 隱私權政策／服務條款改為獨立頁面（/privacy、/terms），其餘條文仍以彈窗呈現。
+                const slug = legalPageSlugByName[document.name]
+                return (
+                  <button
+                    type="button"
+                    key={document.name}
+                    onClick={() => (slug ? navigateToPage(slug) : setModal({ type: 'legal', doc: document.name }))}
+                  >
+                    {document.name}
+                  </button>
+                )
+              })}
             </nav>
           </div>
         </div>
@@ -524,6 +613,7 @@ function App() {
       {modal?.type === 'auth' && (
         <AuthDialog
           initialMode={modal.mode || 'login'}
+          smsEnabled={smsEnabled}
           referralCode={new URLSearchParams(window.location.search).get('ref') || ''}
           onClose={() => setModal(null)}
           onAuthenticated={(nextUser) => {
@@ -568,6 +658,62 @@ function App() {
       )}
       {toast && <div className="toast-message" role="status">{toast}</div>}
     </div>
+  )
+}
+
+// 隱私權政策／服務條款共用版型；內容來自 packages/shared/legal.js，與前台遊戲平台一致。
+function LegalPage({ document, onNavigate }) {
+  const otherPage = legalPages.find((page) => page.slug !== document.slug)
+
+  return (
+    <article className="legal-page site-width">
+      <header className="legal-page-head">
+        <p className="legal-page-eyebrow">LEGAL · {document.englishTitle}</p>
+        <h1>{document.title}</h1>
+        <p className="legal-page-meta">最後更新：{document.updatedAt}｜適用網站：ktj.ktj888.com、play.ktj888.com</p>
+        <p className="legal-page-lead">{document.summary}</p>
+      </header>
+
+      <nav className="legal-page-tabs" aria-label="法務文件">
+        {legalPages.map((page) => (
+          <button
+            type="button"
+            key={page.slug}
+            className={page.slug === document.slug ? 'active' : ''}
+            aria-current={page.slug === document.slug ? 'page' : undefined}
+            onClick={() => onNavigate(page.slug)}
+          >
+            {page.title}
+          </button>
+        ))}
+      </nav>
+
+      <div className="legal-page-body">
+        {document.sections.map((section) => (
+          <section className="legal-page-section" key={section.heading}>
+            <h2>{section.heading}</h2>
+            {(section.paragraphs || []).map((text) => <p key={text}>{text}</p>)}
+            {section.items && (
+              <ul>
+                {section.items.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+
+      <footer className="legal-page-foot">
+        <p>如對本{document.title}有任何疑問，歡迎透過官方 LINE {brand.lineId} 與客服聯繫（服務時間 09:00–00:00）。</p>
+        <div className="legal-page-actions">
+          <button className="button button-quiet" type="button" onClick={() => onNavigate(otherPage.slug)}>
+            前往{otherPage.title} <ArrowRight size={16} />
+          </button>
+          <button className="button button-outline" type="button" onClick={() => onNavigate('lobby')}>
+            回首頁
+          </button>
+        </div>
+      </footer>
+    </article>
   )
 }
 
@@ -755,7 +901,7 @@ function PlatformPage({ page, gameLibrary, designReferences, promotionDesigns, o
                 </table>
               </div>
               <p className="vip-note">{vipNotice}</p>
-              <button className="button button-outline-gold" type="button" onClick={() => onOpenFeature('account')}>查看會員資料 <ArrowRight size={15} /></button>
+              <a className="button button-outline-gold" href={`${playerBase}/?view=profile`}>查看會員資料 <ArrowRight size={15} /></a>
             </section>
             {vipPage && (
               <PageDesignGrid title="操作說明與 VIP 設計稿" items={[{ title: 'VIP 會員說明', image: vipPage }]} />
@@ -836,11 +982,12 @@ function Dialog({ title, onClose, children, size = '' }) {
   )
 }
 
-function AuthDialog({ initialMode, referralCode, onClose, onAuthenticated, notify }) {
+function AuthDialog({ initialMode, referralCode, onClose, onAuthenticated, notify, smsEnabled = false }) {
   const [mode, setMode] = useState(initialMode)
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ displayName: '', email: '', password: '', referralCode })
   const isRegister = mode === 'register'
+  const isSms = mode === 'sms'
 
   async function submit(event) {
     event.preventDefault()
@@ -859,12 +1006,27 @@ function AuthDialog({ initialMode, referralCode, onClose, onAuthenticated, notif
   }
 
   return (
-    <Dialog title={isRegister ? '建立會員帳號' : '會員登入'} onClose={onClose}>
-      <div className="auth-switch">
-        <button className={!isRegister ? 'active' : ''} type="button" onClick={() => setMode('login')}>會員登入</button>
-        <button className={isRegister ? 'active' : ''} type="button" onClick={() => setMode('register')}>免費註冊</button>
+    <Dialog title={isSms ? '手機驗證碼登入' : isRegister ? '建立會員帳號' : '會員登入'} onClose={onClose}>
+      <div className={`auth-switch${smsEnabled ? ' auth-switch-three' : ''}`}>
+        <button className={mode === 'login' ? 'active' : ''} type="button" onClick={() => setMode('login')}>會員登入</button>
+        <button className={mode === 'register' ? 'active' : ''} type="button" onClick={() => setMode('register')}>免費註冊</button>
+        {smsEnabled && (
+          <button className={isSms ? 'active' : ''} type="button" onClick={() => setMode('sms')}>手機登入</button>
+        )}
       </div>
-      <form className="form-stack" onSubmit={submit}>
+      {isSms ? (
+        <SmsLoginForm
+          onAuthenticated={onAuthenticated}
+          notify={notify}
+          onCancel={() => setMode('login')}
+        />
+      ) : (
+        <>
+          <a className="auth-line-button" href={lineLoginHref}>
+            <MessageCircle size={17} /> 使用 LINE 登入
+          </a>
+          <p className="auth-divider"><span>或使用電子郵件</span></p>
+          <form className="form-stack" onSubmit={submit}>
         {isRegister && <label>會員暱稱<input required minLength="2" maxLength="40" autoComplete="nickname" value={form.displayName} onChange={(event) => setForm({ ...form, displayName: event.target.value })} placeholder="輸入暱稱" /></label>}
         <label>電子郵件<input required type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="name@example.com" /></label>
         <label>密碼<input required type="password" minLength="10" autoComplete={isRegister ? 'new-password' : 'current-password'} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder={isRegister ? '至少 10 個字元' : '輸入密碼'} /></label>
@@ -873,7 +1035,9 @@ function AuthDialog({ initialMode, referralCode, onClose, onAuthenticated, notif
         <button className="button button-gold full-width submit-button" type="submit" disabled={busy}>
           {busy ? '請稍候…' : isRegister ? '建立會員帳號' : '登入金探吉'} <ArrowRight size={16} />
         </button>
-      </form>
+          </form>
+        </>
+      )}
     </Dialog>
   )
 }
