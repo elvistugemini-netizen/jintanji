@@ -1,11 +1,11 @@
 name: 自動改回 private
 
-# 2026-12-25 04:00 UTC（台北時間 12:00）把 repo 設回 private。
-# GitHub 的 cron 沒有年份欄位，所以每年 12/25 都會觸發一次；
+# 2026-12-24 17:00 UTC（台北時間 2026-12-25 01:00）把 repo 設回 private。
+# GitHub 的 cron 沒有年份欄位，所以每年 12/24 都會觸發一次；
 # 若之後已不需要，刪除此 workflow 即可。
 on:
   schedule:
-    - cron: '0 4 25 12 *'
+    - cron: '0 17 24 12 *'
   workflow_dispatch:
 
 permissions:

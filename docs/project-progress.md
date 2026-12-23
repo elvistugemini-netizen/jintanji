@@ -22,6 +22,8 @@
 - `server/architecture.html` 頂列新增「下載專案 zip」按鈕。
 - 未登入 `curl -L` 驗證：200 OK，檔頭為 `PK`（ZIP）。
 - 公開注意：歷史紀錄含 GASH 商戶代碼 `M1001204`／`C012040002678` 與商戶名，但 **沒有任何金鑰或密碼**（`.env` 未被追蹤）。
+- 自動改回 private：`.github/workflows/relock-repo.yml`（cron `0 17 24 12 *`，即台北時間 2026-12-25 01:00）呼叫 `PATCH /repos/... {"private":true}`，token 存於 repo secret `REPO_ADMIN_TOKEN`；也可在 Actions 頁手動 `workflow_dispatch`。
+  - 副作用：GitHub 的 cron 無年份欄位，此 workflow 每年 12/24 都會再跑一次；不再需要時請刪除該 workflow 與 secret。
 
 ## 2026-12-18：VIP 自動升級、儲值送彩金、會員列表設定與聊天頻道
 
