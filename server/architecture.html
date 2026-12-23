@@ -47,6 +47,21 @@
     vertical-align: middle;
   }
   .meta { color: var(--muted); font-size: 12px; }
+  .tools { display: flex; align-items: center; gap: 12px; }
+  .zip-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .zip-link:hover { filter: brightness(1.08); }
   .layout {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
@@ -175,7 +190,10 @@
 <body>
 <header class="topbar">
   <span class="brand">金探吉三平台 · 架構說明</span>
-  <span class="meta">資料來源：docs/architecture.md</span>
+  <span class="tools">
+    <span class="meta">資料來源：docs/architecture.md</span>
+    <a class="zip-link" href="https://github.com/elvistugemini-netizen/jintanji/archive/refs/heads/main.zip" target="_blank" rel="noopener">下載專案 zip</a>
+  </span>
 </header>
 <div class="layout">
   <aside>

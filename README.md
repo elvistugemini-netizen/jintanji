@@ -396,3 +396,4 @@ curl -s https://play.ktj888.com/api/payment/gash/config   # configured 應為 tr
 - 每次請求即時讀取 `docs/architecture.md`，套上 `server/architecture.html` 版型後回傳；文件更新後免重新建置。
 - 標題自動產生側邊目錄，Mermaid 圖表由瀏覽器以 CDN（marked／mermaid）渲染，支援列印。
 - 開發環境：<http://localhost:4173/architecture>（程式在 `server/architecture.js`，掛在官網服務、前台與後台不提供）。
+- 頁面右上角有「下載專案 zip」捷徑，指向公開 repo 的封存檔：<https://github.com/elvistugemini-netizen/jintanji/archive/refs/heads/main.zip>（任何人免登入，約 97MB，含 `public/assets`）。

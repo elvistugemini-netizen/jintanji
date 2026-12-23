@@ -16,6 +16,13 @@
 - 暫存 Express 測試：`GET /architecture` 回 200 `text/html; charset=utf-8`（約 23KB），已注入文件內容。
 - 瀏覽器驗證（`http://localhost:4173/architecture`）：目錄 17 項、8 張 Mermaid 圖全部渲染、7 個表格正常；CDN 的 marked 與 mermaid 檔案皆回 200。
 
+### 公開 zip 下載（2026-12-24）
+
+- GitHub repo `elvistugemini-netizen/jintanji` 由 private 改為 **public**，archive 連結免登入即可下載（`https://github.com/elvistugemini-netizen/jintanji/archive/refs/heads/main.zip`，約 97MB，含 `public/assets`）。
+- `server/architecture.html` 頂列新增「下載專案 zip」按鈕。
+- 未登入 `curl -L` 驗證：200 OK，檔頭為 `PK`（ZIP）。
+- 公開注意：歷史紀錄含 GASH 商戶代碼 `M1001204`／`C012040002678` 與商戶名，但 **沒有任何金鑰或密碼**（`.env` 未被追蹤）。
+
 ## 2026-12-18：VIP 自動升級、儲值送彩金、會員列表設定與聊天頻道
 
 依客戶需求新增四項後台能力與前台聊天室（正式站同步上線）：
