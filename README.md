@@ -388,3 +388,11 @@ curl -s https://play.ktj888.com/api/payment/gash/config   # configured 應為 tr
 - 三個平台共用同一份 `public/assets`（約 94MB），正式環境建議改放到 CDN／物件儲存。
 
 更多設計說明請見 [`docs/architecture.md`](docs/architecture.md) 與 [`docs/project-progress.md`](docs/project-progress.md)。
+
+### 架構說明網頁
+
+官網提供線上版架構說明（不需登入）：<https://ktj.ktj888.com/architecture>
+
+- 每次請求即時讀取 `docs/architecture.md`，套上 `server/architecture.html` 版型後回傳；文件更新後免重新建置。
+- 標題自動產生側邊目錄，Mermaid 圖表由瀏覽器以 CDN（marked／mermaid）渲染，支援列印。
+- 開發環境：<http://localhost:4173/architecture>（程式在 `server/architecture.js`，掛在官網服務、前台與後台不提供）。

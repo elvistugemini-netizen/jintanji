@@ -1,5 +1,21 @@
 # 專案進度
 
+## 2026-12-23：線上版架構說明頁（`/architecture`）
+
+讓外部人員不需下載 Markdown 也能線上閱讀三平台架構。
+
+### 完成項目
+
+- `server/architecture.js`：新增 `architecturePage` middleware，每次請求即時讀取 `docs/architecture.md`，注入 `server/architecture.html` 版型後回傳 HTML（`Cache-Control: no-cache`）。
+- `server/architecture.html`：閱讀版型（固定頂列、側邊目錄、表格與程式碼樣式、列印樣式）；由瀏覽器載入 marked（Markdown → HTML）與 mermaid（圖表渲染），CDN 失敗時退回原始 Markdown，並自動以 `h2`／`h3` 產生目錄與捲動高亮。
+- `server/index.js`：官網服務（開發與正式環境）掛上 `/architecture`，前台與後台不提供。
+- 文件：README、本文件。
+
+### 驗證紀錄
+
+- 暫存 Express 測試：`GET /architecture` 回 200 `text/html; charset=utf-8`（約 23KB），已注入文件內容。
+- 瀏覽器驗證（`http://localhost:4173/architecture`）：目錄 17 項、8 張 Mermaid 圖全部渲染、7 個表格正常；CDN 的 marked 與 mermaid 檔案皆回 200。
+
 ## 2026-12-18：VIP 自動升級、儲值送彩金、會員列表設定與聊天頻道
 
 依客戶需求新增四項後台能力與前台聊天室（正式站同步上線）：

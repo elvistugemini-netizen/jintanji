@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import apiApp from './api.js'
+import { architecturePage, architecturePaths } from './architecture.js'
 
 const isProduction = process.env.NODE_ENV === 'production'
 const devPort = Number(process.env.PORT || 4173)
@@ -15,11 +16,12 @@ const adminPort = Number(process.env.ADMIN_PORT || 5175)
 const publicDir = resolve('public')
 
 // 三個平台共用同一份素材（遊戲圖示、品牌圖），避免各平台建置時重複複製 90MB 以上的圖檔。
-function createSiteServer(distPath) {
+function createSiteServer(distPath, { architecture = false } = {}) {
   const site = express()
   site.disable('x-powered-by')
   site.use('/assets', express.static(resolve(publicDir, 'assets'), { maxAge: '7d' }))
   site.use(express.static(distPath, { index: false }))
+  if (architecture) site.get(architecturePaths, architecturePage)
   site.use(apiApp)
   site.get(/.*/, (_req, res) => res.sendFile(resolve(distPath, 'index.html')))
   return site
@@ -29,6 +31,7 @@ async function startDevelopment() {
   const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'custom' })
   const server = express()
   server.disable('x-powered-by')
+  server.get(architecturePaths, architecturePage)
   server.use(apiApp)
   server.use(vite.middlewares)
   server.use((req, res, next) => {
@@ -55,7 +58,7 @@ function startProduction() {
     throw new Error('官方網站 build 不存在，請先執行 npm run build。')
   }
   const sites = [
-    { label: '官方網站', port: officialPort, dist: officialDist },
+    { label: '官方網站', port: officialPort, dist: officialDist, architecture: true },
     { label: '前台遊戲平台', port: playerPort, dist: resolve('apps/player/dist') },
     { label: '後台管理系統', port: adminPort, dist: resolve('apps/admin/dist') },
   ]
@@ -64,7 +67,7 @@ function startProduction() {
       console.warn(`略過 ${site.label}：找不到 ${site.dist}，請先執行 npm run build。`)
       continue
     }
-    createSiteServer(site.dist).listen(site.port, '0.0.0.0', () => {
+    createSiteServer(site.dist, { architecture: site.architecture }).listen(site.port, '0.0.0.0', () => {
       console.info(`${site.label}：http://localhost:${site.port}`)
     })
   }
